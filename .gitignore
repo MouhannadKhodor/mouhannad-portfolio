@@ -39,3 +39,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Claude Code — personal / machine-local (do not commit)
+CLAUDE.local.md
+.claude/settings.local.json
+
+# Playwright MCP verification artefacts (screenshots, snapshots, console logs)
+.playwright-mcp/
+.gitnexus

@@ -1,26 +1,517 @@
-@import "tailwindcss";
+/* Scope class detection to `src/`.
+   Tailwind's automatic source detection starts at the project root, which meant
+   it was scanning `.claude/**` — the skill and agent markdown. Prose there
+   containing the string `ease-in` was enough to ship an `.ease-in` utility and
+   its `--ease-in` token: a curve the design system does not sanction. */
+@import "tailwindcss" source(none);
+@source "../";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* ============================================================================
+   MOUHANNAD AL-KHODOR — PORTFOLIO DESIGN SYSTEM
+   Direction: "Blueprint / Instrument"
+   Every colour is OKLCH. Every space step is a multiple of 4px. No exceptions.
+   Read docs/DESIGN.md before changing anything in this file.
+   ========================================================================= */
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme {
+  /* --- Typography families ------------------------------------------------ */
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", monospace;
+  --font-display: var(--font-instrument-serif), ui-serif, Georgia, serif;
+
+  /* --- Type scale (fluid, clamped) ----------------------------------------
+     Named by role, not size, so agents cannot invent one-off sizes.        */
+  --text-mono-xs: 0.6875rem; /* 11px — dense metadata */
+  --text-mono-xs--line-height: 1rem;
+  --text-mono-xs--letter-spacing: 0.08em;
+
+  --text-label: 0.75rem; /* 12px — eyebrow / section index */
+  --text-label--line-height: 1rem;
+  --text-label--letter-spacing: 0.14em;
+
+  --text-body-sm: 0.875rem; /* 14px */
+  --text-body-sm--line-height: 1.5rem;
+
+  --text-body: 1rem; /* 16px */
+  --text-body--line-height: 1.625rem;
+
+  --text-body-lg: clamp(1.0625rem, 0.98rem + 0.4vw, 1.1875rem);
+  --text-body-lg--line-height: 1.75rem;
+
+  --text-lead: clamp(1.25rem, 1.1rem + 0.75vw, 1.5rem);
+  --text-lead--line-height: 1.4;
+  --text-lead--letter-spacing: -0.01em;
+
+  --text-h3: clamp(1.375rem, 1.2rem + 0.9vw, 1.75rem);
+  --text-h3--line-height: 1.2;
+  --text-h3--letter-spacing: -0.02em;
+
+  --text-h2: clamp(1.875rem, 1.5rem + 1.9vw, 3rem);
+  --text-h2--line-height: 1.08;
+  --text-h2--letter-spacing: -0.03em;
+
+  --text-h1: clamp(2.75rem, 1.9rem + 4.2vw, 5.5rem);
+  --text-h1--line-height: 0.94;
+  --text-h1--letter-spacing: -0.04em;
+
+  --text-mega: clamp(3.5rem, 1.4rem + 9vw, 9.5rem);
+  --text-mega--line-height: 0.86;
+  --text-mega--letter-spacing: -0.05em;
+
+  /* --- Motion: mechanical, not bouncy ------------------------------------- */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1);
+  --ease-in-out-circ: cubic-bezier(0.85, 0, 0.15, 1);
+
+  --duration-instant: 120ms;
+  --duration-fast: 240ms;
+  --duration-base: 420ms;
+  --duration-slow: 720ms;
+  --duration-reveal: 1000ms;
+
+  /* THE HOUSE DEFAULT for every bare `transition-*` utility.
+     Tailwind ships 150ms + cubic-bezier(0.4, 0, 0.2, 1) — a duration and a
+     curve that exist in neither this file nor src/lib/motion.ts. Overriding
+     the two `--default-transition-*` keys puts every unqualified
+     `transition-colors` / `transition-transform` on the house hover curve, so
+     a call site only needs to be explicit when it wants something OTHER than
+     the default. Do not "fix" call sites by re-stating these values.
+
+     NOTE: `--duration-*` is NOT a Tailwind utility namespace (only `--ease-*`
+     is), so `duration-fast` does not exist as a class. Where a call site must
+     override the duration, write `duration-(--duration-base)`. */
+  --default-transition-duration: var(--duration-fast);
+  --default-transition-timing-function: var(--ease-out-quart);
+
+  /* --- Layout ------------------------------------------------------------- */
+  --container-shell: 88rem; /* 1408px max canvas */
+  --container-prose: 42rem; /* 672px reading measure */
+
+  /* --- Radii: near-square. This is an instrument, not a pill. ------------- */
+  --radius-hair: 2px;
+  --radius-card: 4px;
+  --radius-inset: 8px;
 }
 
+/* ============================================================================
+   COLOUR — semantic tokens only.
+   Components must NEVER reference a raw hex value or invent a new colour.
+   ========================================================================= */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  --paper: oklch(0.976 0.005 95);
+  --paper-raised: oklch(0.995 0.003 95);
+  --paper-sunken: oklch(0.945 0.007 95);
+
+  /* CONTRAST-LOCKED. Every value below is chosen to clear WCAG AA (4.5:1 for
+     text) against paper / paper-raised / paper-sunken — not chosen by eye.
+     Sprint 6 found four of these failing in production; see the ratio table in
+     docs/CONTEXT.md. If you change a lightness here, re-run the ratio check
+     before committing, and remember `ink-faint` carries `.meta`, which is
+     12px text on every page — it is normal-size text, so 4.5:1 applies, not
+     the 3:1 large-text allowance. */
+  --ink: oklch(0.19 0.014 265); /* 17.24:1 on paper */
+  --ink-muted: oklch(0.42 0.014 265); /* 7.90:1 — was 0.44, nudged to keep the
+                                         three ink levels visibly separated once
+                                         faint had to darken */
+  --ink-faint: oklch(0.525 0.012 265); /* 5.03:1 — was 0.6 = 3.69:1, FAILED */
+
+  --rule: oklch(0.19 0.014 265 / 0.13);
+  --rule-strong: oklch(0.19 0.014 265 / 0.26);
+  --grid-line: oklch(0.19 0.014 265 / 0.055);
+
+  /* Single signal accent — reads as a live status LED.
+     Darkened from 0.58: as *text* (section numerals, active nav) it measured
+     3.62:1, and white `signal-ink` on it measured 3.78:1 — so the site's
+     primary filled CTA failed AA. Fixing the one token fixes both, and keeps
+     a bare `text-signal` safe by default instead of relying on call sites to
+     pick a text-safe variant. */
+  --signal: oklch(0.495 0.14 168); /* 5.05:1 on paper; signal-ink on it 5.28:1 */
+  --signal-ink: oklch(0.99 0.01 168);
+  --signal-soft: oklch(0.495 0.14 168 / 0.07); /* alpha was 0.11: the active
+                                                  /work filter chip renders
+                                                  text-signal ON this tint, and
+                                                  0.11 lifted the background to
+                                                  4.34:1. At 0.07 → 4.59:1 */
+  --signal-glow: oklch(0.495 0.14 168 / 0.28);
+
+  /* Secondary state only — archived, deprecated, warning. */
+  --amber: oklch(0.552 0.13 62); /* 4.66:1 — was 0.62 = 3.52:1, FAILED as the
+                                    contact form's inline validation text */
+  --amber-soft: oklch(0.552 0.13 62 / 0.13); /* alpha unchanged: only ink /
+                                                ink-muted sit on this tint
+                                                (6.67:1+), never amber itself */
+
+  --selection-bg: oklch(0.495 0.14 168 / 0.22);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --paper: oklch(0.163 0.012 265);
+  --paper-raised: oklch(0.202 0.014 265);
+  --paper-sunken: oklch(0.132 0.011 265);
+
+  --ink: oklch(0.965 0.004 265); /* 17.46:1 on paper */
+  --ink-muted: oklch(0.72 0.012 265); /* 7.79:1 */
+  /* LIGHTENED, not darkened — in dark theme `paper` is the lighter surface, so
+     a faint ink must move AWAY from it. Was 0.55 = 3.98:1 on paper, FAILED.
+     Note paper-raised is the binding case here (4.66:1), not paper. */
+  --ink-faint: oklch(0.605 0.014 265); /* 5.00:1 on paper */
+
+  --rule: oklch(0.965 0.004 265 / 0.13);
+  --rule-strong: oklch(0.965 0.004 265 / 0.26);
+  --grid-line: oklch(0.965 0.004 265 / 0.05);
+
+  --signal: oklch(0.82 0.185 166);
+  --signal-ink: oklch(0.16 0.03 166);
+  --signal-soft: oklch(0.82 0.185 166 / 0.13);
+  --signal-glow: oklch(0.82 0.185 166 / 0.32);
+
+  --amber: oklch(0.8 0.145 72);
+  --amber-soft: oklch(0.8 0.145 72 / 0.14);
+
+  --selection-bg: oklch(0.82 0.185 166 / 0.26);
+}
+
+/* Expose the semantic tokens to Tailwind's utility generator. */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-paper: var(--paper);
+  --color-paper-raised: var(--paper-raised);
+  --color-paper-sunken: var(--paper-sunken);
+
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-faint: var(--ink-faint);
+
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-grid-line: var(--grid-line);
+
+  --color-signal: var(--signal);
+  --color-signal-ink: var(--signal-ink);
+  --color-signal-soft: var(--signal-soft);
+  --color-signal-glow: var(--signal-glow);
+
+  --color-amber: var(--amber);
+  --color-amber-soft: var(--amber-soft);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* ============================================================================
+   BASE
+   ========================================================================= */
+@layer base {
+  *,
+  *::before,
+  *::after {
+    border-color: var(--rule);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* Lenis owns scrolling when mounted; never fight it with native smooth. */
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+  html.lenis {
+    scroll-behavior: auto;
+  }
+  .lenis.lenis-smooth [data-lenis-prevent] {
+    overscroll-behavior: contain;
+  }
+  .lenis.lenis-stopped {
+    overflow: clip;
+  }
+
+  body {
+    background-color: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: 1.625;
+    font-synthesis-weight: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-variant-numeric: tabular-nums;
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background-color: var(--selection-bg);
+    color: var(--ink);
+  }
+
+  /* One focus ring for the whole site. Never remove it — restyle it. */
+  :focus-visible {
+    outline: 2px solid var(--signal);
+    outline-offset: 3px;
+    border-radius: var(--radius-hair);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+
+  /* Reduced motion is a first-class path, not a degradation.
+     Reveals resolve to their end state; only decoration is silenced. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+    [data-reveal] {
+      opacity: 1 !important;
+      transform: none !important;
+      clip-path: none !important;
+    }
+  }
+
+  /* NO JAVASCRIPT — the third mirror of the [data-reveal] override.
+     Every reveal is driven by `motion` via `whileInView`, so its hidden state
+     (`opacity: 0`, or `translateY(110%)` inside an `overflow-clip` window) is
+     rendered by the SERVER and only released once React hydrates and an
+     IntersectionObserver fires. With scripting unavailable that never happens,
+     and the page stays blank — on the home route alone that is 17 elements at
+     opacity 0 and all three h1 lines translated out of their clip window.
+     Content must not depend on JS to become visible, so resolve the reveals to
+     their end state exactly as reduced-motion and print already do. */
+  @media (scripting: none) {
+    [data-reveal] {
+      opacity: 1 !important;
+      transform: none !important;
+      clip-path: none !important;
+    }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* ============================================================================
+   UTILITIES — the site's signature primitives.
+   Prefer these over re-deriving effects inline.
+   ========================================================================= */
+@utility shell {
+  margin-inline: auto;
+  width: 100%;
+  max-width: var(--container-shell);
+  padding-inline: 1.25rem;
+  @media (width >= 48rem) {
+    padding-inline: 2.5rem;
+  }
+  @media (width >= 80rem) {
+    padding-inline: 4rem;
+  }
+}
+
+/* Technical-drawing lattice. Decorative — always aria-hidden. */
+@utility blueprint {
+  background-image: linear-gradient(
+      to right,
+      var(--grid-line) 0 1px,
+      transparent 1px 100%
+    ),
+    linear-gradient(to bottom, var(--grid-line) 0 1px, transparent 1px 100%);
+  background-size: 4rem 4rem;
+}
+
+/* Mono metadata label — used for every eyebrow and section index. */
+@utility meta {
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  line-height: 1rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+@utility hairline-t {
+  border-top: 1px solid var(--rule);
+}
+@utility hairline-b {
+  border-bottom: 1px solid var(--rule);
+}
+
+/* Marquee track — paused for reduced-motion users by the base layer above. */
+@keyframes marquee-x {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+/* Status LED halo.
+   Was a `box-shadow` keyframe, which is a PAINT property animated on an
+   infinite loop — and it hardcoded `var(--signal-glow)`, so an `amber` LED
+   pulsed green. This animates transform + opacity on a separate ring element
+   that inherits its colour from the tone class, so it is compositor-only and
+   correct in both tones.
+
+   Under reduced motion the base-layer rule collapses this to a single 0.01ms
+   iteration, landing on the 100% keyframe (opacity 0) — the halo vanishes and
+   the solid core dot remains, which is the intended settled state. */
+@keyframes led-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  70%,
+  100% {
+    transform: scale(2.75);
+    opacity: 0;
+  }
+}
+
+/* Sonner ships its own motion vocabulary and `unstyled: true` only strips its
+   VISUALS, not its transitions — it arrives with `transform .4s, opacity .4s,
+   height .4s, box-shadow .2s`. Neither duration is a token, and animating
+   `height` is banned outright by AGENTS.md. Pulled onto the house tokens and
+   restricted to compositor-safe properties. */
+[data-sonner-toast] {
+  transition-property: transform, opacity !important;
+  transition-duration: var(--duration-fast) !important;
+  transition-timing-function: var(--ease-out-quart) !important;
+}
+
+/* ============================================================================
+   ROUTE TRANSITIONS — React <ViewTransition>, mounted in RouteTransition.
+
+   Blueprint/Instrument reading: the outgoing page is *withdrawn* and the
+   incoming one is *seated* — a short, mechanical exchange, not a crossfade or
+   a swipe. Transform and opacity only; deliberately NO blur (the Next.js docs'
+   own example uses `filter: blur()`, which is a paint property and off-brand
+   besides).
+
+   The exchange is asymmetric on purpose: the old snapshot leaves quickly on a
+   symmetric curve, and the new content is seated on outExpo after it has
+   cleared, so the two never cross-dissolve into mush.
+   ========================================================================= */
+/* `enter`/`exit` on <ViewTransition> apply CSS CLASSES to the generated
+   pseudo-elements — they are not names — so these are class selectors. The
+   wrapped subtree gets its own auto-generated group; `root` is left holding
+   only the body background and the skip link, which never change, so its
+   default cross-fade is silenced to keep the exchange crisp. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(.vt-exit) {
+  animation: vt-withdraw var(--duration-instant) var(--ease-in-out-quart) both;
+}
+
+::view-transition-new(.vt-enter) {
+  animation: vt-seat var(--duration-base) var(--ease-out-expo)
+    var(--duration-instant) both;
+}
+
+@keyframes vt-withdraw {
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes vt-seat {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+/* Lift the persistent chrome OUT of the page exchange.
+   An element with no `view-transition-name` is captured INTO the `root`
+   snapshot, so the fixed header would be painted into the page image and drift
+   with it. Giving each its own name promotes it to an independent group that
+   we then hold still.
+
+   Each name must be UNIQUE across the document. A bare `header` selector
+   matches FIVE elements here — the site header plus the <header> inside
+   experience-list and three in /resume — and a duplicate name aborts the whole
+   transition with no visible error. Hence the `body > ` scoping. */
+body > header {
+  view-transition-name: site-header;
+}
+body > footer {
+  view-transition-name: site-footer;
+}
+
+::view-transition-group(site-header),
+::view-transition-group(site-footer) {
+  animation: none;
+  z-index: 100;
+}
+/* Only the incoming copy is kept; otherwise the two stack and cross-fade. */
+::view-transition-old(site-header),
+::view-transition-old(site-footer) {
+  display: none;
+}
+::view-transition-new(site-header),
+::view-transition-new(site-footer) {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}
+
+/* ============================================================================
+   PRINT — the /resume route must produce a clean document.
+   ========================================================================= */
+@media print {
+  :root {
+    --paper: #fff;
+    --paper-raised: #fff;
+    --paper-sunken: #fff;
+    --ink: #000;
+    --ink-muted: #333;
+    --ink-faint: #555;
+    --rule: #ccc;
+    --rule-strong: #999;
+    --grid-line: transparent;
+    --signal: #000;
+  }
+  /* Mirror of the reduced-motion rule. Without this, any page composing
+     `Reveal`/`RevealLines` prints blank below the fold, because the reveal
+     gates content at opacity 0 until it is scrolled into view and printing
+     never scrolls. /resume sidesteps it with static markup; this makes the
+     primitives safe to reuse on a printable page. */
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+  }
+  [data-print-hide] {
+    display: none !important;
+  }
+  a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-size: 0.7em;
+    color: #555;
+  }
 }
